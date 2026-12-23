@@ -1,0 +1,95 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Для тебя ❤️</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+  background:#050008;
+  overflow:hidden;
+  height:100vh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-family:Arial,sans-serif;
+}
+canvas{width:100vw;height:100vh;display:block}
+</style>
+</head>
+<body>
+<canvas id="heart"></canvas>
+<script>
+const canvas=document.getElementById("heart");
+const ctx=canvas.getContext("2d");
+let w,h,particles=[],angle=0;
+const N=850;
+
+function resize(){
+  const d=Math.min(devicePixelRatio||1,1.5);
+  w=innerWidth;h=innerHeight;
+  canvas.width=w*d;canvas.height=h*d;
+  ctx.setTransform(d,0,0,d,0,0);
+}
+addEventListener("resize",resize);
+resize();
+
+for(let i=0;i<N;i++){
+  const t=Math.random()*Math.PI*2;
+  const r=Math.sqrt(Math.random());
+  const x=16*Math.sin(t)**3;
+  const y=13*Math.cos(t)-5*Math.cos(2*t)
+    -2*Math.cos(3*t)-Math.cos(4*t);
+  particles.push({
+    x:x*r,
+    y:y*r,
+    z:(Math.random()-.5)*5,
+    phase:Math.random()*6.28
+  });
+}
+
+function draw(){
+  ctx.fillStyle="#050008";
+  ctx.fillRect(0,0,w,h);
+
+  const scale=Math.min(w/42,h/42);
+  const cx=w/2,cy=h/2;
+  const ca=Math.cos(angle),sa=Math.sin(angle);
+  const points=[];
+
+  for(const p of particles){
+    const x=p.x*ca-p.z*sa;
+    const z=p.x*sa+p.z*ca;
+    const depth=400/(400+z*2);
+    points.push({
+      x:cx+x*scale*depth,
+      y:cy-p.y*scale*depth,
+      z:z,
+      depth:depth
+    });
+  }
+
+  points.sort((a,b)=>a.z-b.z);
+
+  for(const p of points){
+    const alpha=Math.max(.35,Math.min(1,p.depth));
+    const size=Math.max(7,10*p.depth);
+    ctx.font=`bold ${size}px Arial`;
+    ctx.textAlign="center";
+    ctx.textBaseline="middle";
+    ctx.shadowColor="#ff168e";
+    ctx.shadowBlur=5;
+    ctx.fillStyle=`rgba(255,${90+Math.floor(70*alpha)},${180+Math.floor(50*alpha)},${alpha})`;
+    ctx.fillText("для тебя",p.x,p.y);
+  }
+
+  ctx.shadowBlur=0;
+  angle+=.009;
+  requestAnimationFrame(draw);
+}
+draw();
+</script>
+</body>
+</html>
