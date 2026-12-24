@@ -29,37 +29,34 @@ canvas {
 </head>
 
 <body>
-
 <canvas id="heart"></canvas>
 
 <script>
 const canvas=document.getElementById("heart");
-const ctx=canvas.getContext("2d");
+const ctx=canvas.getContext("2d",{
+ alpha:false,
+ desynchronized:true
+});
 
 const colors=[
- "#ff1493",
- "#ff3333",
- "#ff8c00",
- "#ffff00",
- "#39ff14",
- "#00e5ff",
- "#2979ff",
- "#bf00ff"
+ "#ff1493","#ff3333","#ff8c00","#ffff00",
+ "#39ff14","#00e5ff","#2979ff","#bf00ff"
 ];
 
 let w,h,angle=0;
 let particles=[];
 let fireworks=[];
 let frame=0;
+let lastTime=0;
 
 function resize(){
- const d=Math.min(devicePixelRatio||1,1.5);
+ const d=Math.min(devicePixelRatio||1,1.25);
 
  w=innerWidth;
  h=innerHeight;
 
- canvas.width=w*d;
- canvas.height=h*d;
+ canvas.width=Math.round(w*d);
+ canvas.height=Math.round(h*d);
 
  ctx.setTransform(d,0,0,d,0,0);
 }
@@ -74,7 +71,6 @@ resize();
 
 function createFirework(){
 
- // Взрывы преимущественно в верхней части экрана
  const x=w*(0.08+Math.random()*0.84);
  const y=h*(0.06+Math.random()*0.55);
 
@@ -82,37 +78,41 @@ function createFirework(){
   Math.floor(Math.random()*colors.length)
  ];
 
- const count=110+Math.floor(Math.random()*65);
- const power=3.5+Math.random()*3;
+ const count=85+Math.floor(Math.random()*35);
+ const power=3+Math.random()*2.5;
 
  // Центральная вспышка
  fireworks.push({
   x,y,
-  vx:0,
-  vy:0,
-  life:12,
-  maxLife:12,
-  size:5,
+  vx:0,vy:0,
+  life:10,
+  maxLife:10,
+  size:4,
   color,
   flash:true
  });
 
- // Разлетающиеся искры
+ // Искры
  for(let i=0;i<count;i++){
 
   const a=Math.random()*Math.PI*2;
-  const speed=power*(0.35+Math.random()*0.85);
+  const speed=power*(0.4+Math.random()*0.8);
 
   fireworks.push({
    x,y,
    vx:Math.cos(a)*speed,
    vy:Math.sin(a)*speed,
-   life:80+Math.random()*65,
-   maxLife:145,
-   size:1+Math.random()*2,
+   life:75+Math.random()*45,
+   maxLife:120,
+   size:1+Math.random()*1.5,
    color,
    flash:false
   });
+ }
+
+ // Защита от чрезмерного количества частиц
+ if(fireworks.length>1800){
+  fireworks.splice(0,fireworks.length-1800);
  }
 }
 
@@ -121,9 +121,8 @@ function drawFireworks(){
 
  frame++;
 
- // Периодическое появление новых фейерверков
- if(frame%90===0 ||
-   (frame%90===35 && Math.random()>.35)){
+ if(frame%95===0 ||
+   (frame%95===40 && Math.random()>.4)){
   createFirework();
  }
 
@@ -137,8 +136,8 @@ function drawFireworks(){
   p.y+=p.vy;
 
   if(!p.flash){
-   p.vx*=0.985;
-   p.vy*=0.985;
+   p.vx*=0.986;
+   p.vy*=0.986;
    p.vy+=0.012;
   }
 
@@ -146,12 +145,12 @@ function drawFireworks(){
 
   const alpha=Math.max(0,p.life/p.maxLife);
 
-  ctx.globalAlpha=alpha*0.8;
+  ctx.globalAlpha=alpha*.8;
   ctx.fillStyle=p.color;
-  ctx.shadowColor=p.color;
-  ctx.shadowBlur=p.flash?25:12;
 
   if(p.flash){
+   ctx.shadowColor=p.color;
+   ctx.shadowBlur=12;
 
    ctx.beginPath();
    ctx.arc(p.x,p.y,p.size,0,Math.PI*2);
@@ -159,19 +158,22 @@ function drawFireworks(){
 
   }else{
 
-   // Светящийся след искры
+   // Хвост искры
+   ctx.shadowBlur=0;
+   ctx.strokeStyle=p.color;
+   ctx.lineWidth=p.size;
+
    ctx.beginPath();
    ctx.moveTo(p.x,p.y);
    ctx.lineTo(
-    p.x-p.vx*3,
-    p.y-p.vy*3
+    p.x-p.vx*2.5,
+    p.y-p.vy*2.5
    );
-
-   ctx.lineWidth=p.size;
-   ctx.strokeStyle=p.color;
    ctx.stroke();
 
    // Сама искра
+   ctx.fillStyle=p.color;
+
    ctx.beginPath();
    ctx.arc(p.x,p.y,p.size,0,Math.PI*2);
    ctx.fill();
@@ -183,14 +185,13 @@ function drawFireworks(){
  }
 
  ctx.restore();
-
  ctx.globalAlpha=1;
  ctx.shadowBlur=0;
 }
 
 
 // ==============================
-// СЕРДЦЕ
+// ФОРМА СЕРДЦА
 // ==============================
 
 function insideHeart(x,y){
@@ -200,7 +201,7 @@ function insideHeart(x,y){
 }
 
 
-// Создание частиц сердца
+// Создание частиц
 for(let i=0;i<420;i++){
 
  let x,y;
@@ -214,25 +215,17 @@ for(let i=0;i<420;i++){
  particles.push({
   x,y,
   z:(Math.random()-.5)*.22,
-  color:colors[
-   Math.floor(Math.random()*8)
-  ],
+  color:colors[Math.floor(Math.random()*8)],
   phase:Math.random()*6.28
  });
 }
 
 
 // ==============================
-// АНИМАЦИЯ
+// ПОВОРОТ СЕРДЦА
 // ==============================
 
-function draw(){
-
- ctx.fillStyle="#08000d";
- ctx.fillRect(0,0,w,h);
-
- // Сначала рисуем задний фон
- drawFireworks();
+function drawHeart(){
 
  const scale=Math.min(w,h)*0.34;
 
@@ -244,13 +237,15 @@ function draw(){
 
  const points=[];
 
- // Вращение частиц сердца
- for(const p of particles){
+ for(let i=0;i<particles.length;i++){
+
+  const p=particles[i];
 
   const x=p.x*ca-p.z*sa;
   const z=p.x*sa+p.z*ca;
 
-  const depth=1/(1+z*.8);
+  // Стабильная перспектива без резкого увеличения
+  const depth=1/(1+z*.18);
 
   points.push({
    x:cx+x*scale*depth,
@@ -264,21 +259,23 @@ function draw(){
  // Сортировка по глубине
  points.sort((a,b)=>a.z-b.z);
 
- // Отрисовка сердца поверх фейерверков
- for(const p of points){
+ ctx.textAlign="center";
+ ctx.textBaseline="middle";
+ ctx.font="bold 10px Arial";
 
-  const pulse=
-   .8+.2*Math.sin(angle*3+p.phase);
+ // Отрисовка частиц
+ for(let i=0;i<points.length;i++){
 
-  ctx.font="bold 10px Arial";
-  ctx.textAlign="center";
-  ctx.textBaseline="middle";
+  const p=points[i];
 
-  ctx.fillStyle=p.color;
+  const pulse=.8+.2*Math.sin(angle*3+p.phase);
+
   ctx.globalAlpha=pulse;
+  ctx.fillStyle=p.color;
 
+  // Умеренное свечение
+  ctx.shadowBlur=3;
   ctx.shadowColor=p.color;
-  ctx.shadowBlur=5;
 
   ctx.fillText(
    "люлю тебя",
@@ -289,13 +286,41 @@ function draw(){
 
  ctx.globalAlpha=1;
  ctx.shadowBlur=0;
+}
 
- angle+=0.012;
+
+// ==============================
+// ГЛАВНАЯ АНИМАЦИЯ
+// ==============================
+
+function draw(time){
+
+ if(!lastTime) lastTime=time;
+
+ // Независимая от FPS скорость вращения
+ const delta=Math.min(time-lastTime,32);
+ lastTime=time;
+
+ ctx.fillStyle="#08000d";
+ ctx.fillRect(0,0,w,h);
+
+ // Задний план
+ drawFireworks();
+
+ // Сердце
+ drawHeart();
+
+ // Плавное вращение
+ angle+=0.00072*delta;
+
+ if(angle>Math.PI*2){
+  angle-=Math.PI*2;
+ }
 
  requestAnimationFrame(draw);
 }
 
-draw();
+requestAnimationFrame(draw);
 
 </script>
 </body>
